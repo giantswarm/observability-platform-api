@@ -12,7 +12,8 @@ Some clients cannot present an OIDC token. Two cases exist:
 
 For those clients, `basicAuth.enabled` serves routes on a **separate hostname**,
 authenticated with HTTP Basic Auth instead of a JWT. The JWT routes are
-untouched, and `auth.jwt.providers` stays required.
+untouched. The Basic Auth routes don't need `auth.jwt.providers`: see
+[Without JWT providers](#without-jwt-providers).
 
 ## Reads and writes
 
@@ -218,10 +219,30 @@ problem from a credential-level one.
 
 If `basicAuth.enabled` is set but `hostname` is empty *in the values*, nothing
 is rendered at all; if `usersSecret.name` or `usersSecret.namespace` is, no read
-route is —
-the same convention the JWT routes follow with an empty `auth.jwt.providers`.
-This is a values check, not a cluster lookup: a configured but non-existent
-Secret still renders the routes, and produces the `500` above.
+route is. This is a values check, not a cluster lookup: a configured but
+non-existent Secret still renders the routes, and produces the `500` above.
+
+## Without JWT providers
+
+An install that only serves agents can leave `auth.jwt.providers` empty. The
+chart then renders no JWT route and no JWT `SecurityPolicy`, and renders the
+Basic Auth routes as usual, each with its own `SecurityPolicy`. For agent
+writes only, also empty `usersSecret.name`, so that no read route waits for a
+Secret nobody created:
+
+```yaml
+basicAuth:
+  enabled: true
+  hostname: "observability-basicauth.<codename>.<base-domain>"
+  usersSecret:
+    name: ""
+  agentCredential:
+    enabled: true
+```
+
+The render fails when `loki.enabled`, `mimir.enabled` or `tempo.enabled` is
+true, `auth.jwt.providers` is empty and no Basic Auth route renders either, so
+an incomplete configuration never renders nothing in silence.
 
 ## Removing Basic Auth (maintainers)
 

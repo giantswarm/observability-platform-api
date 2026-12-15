@@ -1,9 +1,14 @@
 {{/*
 Guard for the JWT providers. No resource is created from this template.
 
-Every Loki, Mimir and Tempo route needs `auth.jwt.providers`. An empty list fails the
-render when any of them is enabled.
+The JWT routes need `auth.jwt.providers`; without it they render nothing. The Basic
+Auth routes don't need it. The render fails when Loki, Mimir or Tempo is enabled,
+`auth.jwt.providers` is empty and no Basic Auth route renders either, so a release
+never renders nothing in silence.
 */}}
-{{- if and (or .Values.loki.enabled .Values.mimir.enabled .Values.tempo.enabled) (not .Values.auth.jwt.providers) }}
-{{- fail "auth.jwt.providers is empty. loki.enabled, mimir.enabled or tempo.enabled is true. Their routes need at least one OIDC issuer." }}
+{{- $backends := or .Values.loki.enabled .Values.mimir.enabled .Values.tempo.enabled }}
+{{- $read := and (eq (include "basicauth.configured" .) "true") (or .Values.loki.enabled .Values.mimir.enabled) }}
+{{- $write := include "basicauth.write.backends" . | fromJsonArray }}
+{{- if and $backends (not .Values.auth.jwt.providers) (not $read) (not $write) }}
+{{- fail "auth.jwt.providers is empty and no Basic Auth route renders. loki.enabled, mimir.enabled or tempo.enabled is true. Add at least one OIDC issuer, or turn on the Basic Auth routes (basicAuth) - see docs/basic-auth.md." }}
 {{- end }}

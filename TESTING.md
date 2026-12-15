@@ -39,13 +39,14 @@ helm template observability-platform-api ./helm/observability-platform-api \
 
 ### What happens when auth is not configured?
 
-Each route template renders only when the service is enabled **and** `auth.jwt.providers` is configured.
+Each JWT route template renders only when the service is enabled **and** `auth.jwt.providers` is configured. The Basic Auth routes don't need providers.
 
-| Services enabled | `auth.jwt.providers` | Result |
-|-----------------|---------------------|--------|
-| All false (default) | `[]` | Chart renders fine (no routes created) |
-| Any true | `[]` | Chart renders fine (no routes created) |
-| Any true | populated | Routes rendered with JWT |
+| Services enabled | `auth.jwt.providers` | Basic Auth routes | Result |
+|-----------------|---------------------|-------------------|--------|
+| All false (default) | `[]` | none | Chart renders fine (no routes created) |
+| Any true | `[]` | none | Render fails |
+| Any true | `[]` | at least one | Basic Auth routes only, no JWT route |
+| Any true | populated | any | JWT routes, plus any Basic Auth routes |
 
 ## 2. Get a test token
 

@@ -15,11 +15,12 @@ A read user is never accepted on a write route and an AgentCredential never on
 a read route: each route carries exactly one SecurityPolicy, which reads exactly
 one Secret.
 
-This follows the same convention as the JWT routes, which render nothing when
-auth.jwt.providers is empty: an incomplete configuration produces no resources
-rather than failing the release. In particular it avoids shipping a
-SecurityPolicy pointing at a Secret that does not exist, which would leave the
-routes rejecting every request.
+Neither set needs auth.jwt.providers. An incomplete basicAuth configuration
+produces no Basic Auth resources rather than failing the release. In particular
+it avoids shipping a SecurityPolicy pointing at a Secret that does not exist,
+which would leave the routes rejecting every request. check-providers.yaml fails
+the render when a backend is enabled and neither JWT nor Basic Auth routes
+render.
 */}}
 
 {{/*

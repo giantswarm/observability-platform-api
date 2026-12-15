@@ -5,9 +5,10 @@ Resources:
   - HTTPRouteFilter (mimir-headers-check): returns 401 when X-Scope-OrgID header is missing.
     Shared by both mimir-read-api and mimir-write-api HTTPRoutes.
   - HTTPRouteFilter (mimir-rewrite): strips the /prometheus prefix before forwarding to backend
-    (/prometheus/api/v1/push → /api/v1/push).
+    (/prometheus/api/v1/push → /api/v1/push). Also used by the Basic Auth write route, which
+    renders without JWT providers, so it is rendered whenever Mimir is enabled.
 */}}
-{{- if and .Values.mimir.enabled .Values.auth.jwt.providers -}}
+{{- if and .Values.mimir.enabled .Values.auth.jwt.providers }}
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: HTTPRouteFilter
@@ -23,6 +24,8 @@ spec:
     body:
       type: Inline
       inline: "Missing X-Scope-OrgID header"
+{{- end }}
+{{- if .Values.mimir.enabled }}
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: HTTPRouteFilter
