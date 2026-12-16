@@ -19,8 +19,8 @@ Neither set needs auth.jwt.providers. An incomplete basicAuth configuration
 produces no Basic Auth resources rather than failing the release. In particular
 it avoids shipping a SecurityPolicy pointing at a Secret that does not exist,
 which would leave the routes rejecting every request. check-providers.yaml fails
-the render when a backend is enabled and neither JWT nor Basic Auth routes
-render.
+the render for each enabled backend that would have neither JWT nor Basic Auth
+routes.
 */}}
 
 {{/*

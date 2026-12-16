@@ -6,8 +6,12 @@ Resources:
     Shared by both mimir-read-api and mimir-write-api HTTPRoutes.
   - HTTPRouteFilter (mimir-rewrite): strips the /prometheus prefix before forwarding to backend
     (/prometheus/api/v1/push → /api/v1/push). Also used by the Basic Auth write route, which
-    renders without JWT providers, so it is rendered whenever Mimir is enabled.
+    renders without JWT providers, so it is rendered when either route uses it.
 */}}
+{{- $basicAuthWrite := list }}
+{{- range include "basicauth.write.backends" . | fromJsonArray }}
+{{- $basicAuthWrite = append $basicAuthWrite .name }}
+{{- end }}
 {{- if and .Values.mimir.enabled .Values.auth.jwt.providers }}
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
@@ -25,7 +29,7 @@ spec:
       type: Inline
       inline: "Missing X-Scope-OrgID header"
 {{- end }}
-{{- if .Values.mimir.enabled }}
+{{- if and .Values.mimir.enabled (or .Values.auth.jwt.providers (has "mimir" $basicAuthWrite)) }}
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: HTTPRouteFilter

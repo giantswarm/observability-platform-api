@@ -64,8 +64,9 @@ This renders, per enabled service (Mimir, Loki), an `HTTPRoute` on
 `basicAuth.hostname` reusing that service's existing `read.paths` /
 `read.backendService` / `read.backendPort`, plus a `SecurityPolicy` carrying
 only `basicAuth`, plus a headers-check `HTTPRouteFilter`. A single
-`ReferenceGrant` in `usersSecret.namespace` lets both SecurityPolicies read the
-one Secret.
+`ReferenceGrant` in `usersSecret.namespace` lets SecurityPolicies in the Mimir
+and Loki namespaces read the one Secret. A `ReferenceGrant` can't name a single
+policy, so any SecurityPolicy in those namespaces can reference it.
 
 ### Write routes
 
@@ -94,8 +95,11 @@ targeting them with that backend's Secret, and the backend's headers-check
 `HTTPRouteFilter` (shared with its read route, if any).
 
 - A Secret in its backend's namespace (the default) needs no `ReferenceGrant`.
-  A Secret in another namespace gets its own, which lets only that backend's
-  write SecurityPolicy read only that Secret.
+  A Secret in another namespace gets its own, which lets SecurityPolicies in
+  that backend's namespace read only that Secret. A `ReferenceGrant` can't name
+  a single policy, so any SecurityPolicy in that namespace can reference the
+  Secret: keep the right to create SecurityPolicies there as narrow as the right
+  to read it.
 - A backend whose Secret `name` is empty gets no write routes.
 - A backend with **no AgentCredentials** answers `500` on its write routes. The operator writes that backend's Secret only once a credential exists, and leaves its `.htpasswd` empty after the last one is deleted. Envoy Gateway rejects a missing or empty users Secret and fails closed. This is expected: create an AgentCredential for the backend.
 
@@ -240,9 +244,10 @@ basicAuth:
     enabled: true
 ```
 
-The render fails when `loki.enabled`, `mimir.enabled` or `tempo.enabled` is
-true, `auth.jwt.providers` is empty and no Basic Auth route renders either, so
-an incomplete configuration never renders nothing in silence.
+With `auth.jwt.providers` empty, every enabled backend needs a Basic Auth route
+of its own: a read route for Mimir and Loki, or a write route. The render fails
+and names each enabled backend that has none, so no backend is left without
+routes in silence.
 
 ## Removing Basic Auth (maintainers)
 

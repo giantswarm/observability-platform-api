@@ -2,13 +2,26 @@
 Guard for the JWT providers. No resource is created from this template.
 
 The JWT routes need `auth.jwt.providers`; without it they render nothing. The Basic
-Auth routes don't need it. The render fails when Loki, Mimir or Tempo is enabled,
-`auth.jwt.providers` is empty and no Basic Auth route renders either, so a release
-never renders nothing in silence.
+Auth routes don't need it. Each enabled backend must render some route: with
+`auth.jwt.providers` empty, the render fails for every enabled backend that has no
+Basic Auth route of its own (a read route for Mimir and Loki, a write route for any
+backend), so no backend is left without routes in silence.
 */}}
-{{- $backends := or .Values.loki.enabled .Values.mimir.enabled .Values.tempo.enabled }}
-{{- $read := and (eq (include "basicauth.configured" .) "true") (or .Values.loki.enabled .Values.mimir.enabled) }}
-{{- $write := include "basicauth.write.backends" . | fromJsonArray }}
-{{- if and $backends (not .Values.auth.jwt.providers) (not $read) (not $write) }}
-{{- fail "auth.jwt.providers is empty and no Basic Auth route renders. loki.enabled, mimir.enabled or tempo.enabled is true. Add at least one OIDC issuer, or turn on the Basic Auth routes (basicAuth) - see docs/basic-auth.md." }}
+{{- if not .Values.auth.jwt.providers }}
+{{- $read := eq (include "basicauth.configured" .) "true" }}
+{{- $write := list }}
+{{- range include "basicauth.write.backends" . | fromJsonArray }}
+{{- $write = append $write .name }}
+{{- end }}
+{{- $missing := list }}
+{{- range $name := list "loki" "mimir" "tempo" }}
+{{- if (index $.Values $name).enabled }}
+{{- if not (or (and $read (ne $name "tempo")) (has $name $write)) }}
+{{- $missing = append $missing $name }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- if $missing }}
+{{- fail (printf "auth.jwt.providers is empty and %s has no Basic Auth route, so it would render no route. Add at least one OIDC issuer, turn on its Basic Auth routes (basicAuth), or disable it - see docs/basic-auth.md." (join ", " $missing)) }}
+{{- end }}
 {{- end }}

@@ -7,10 +7,16 @@ only when a ReferenceGrant in the Secret's namespace permits it.
   Hand-managed read users: the single users Secret lives outside the mimir/loki
     namespaces, so that one object holds the credentials for every service and
     write access to it can be delegated without granting access to a service
-    namespace. One ReferenceGrant lets both read SecurityPolicies read it.
+    namespace. One ReferenceGrant lets SecurityPolicies in the mimir and loki
+    namespaces read it.
   AgentCredential write users: a Secret in its backend's namespace (the default)
-    needs no grant. A Secret in another namespace gets its own, which lets only
-    that backend's write SecurityPolicy read only that Secret.
+    needs no grant. A Secret in another namespace gets its own, which lets
+    SecurityPolicies in that backend's namespace read only that Secret.
+
+A ReferenceGrant names a namespace and a kind, never a single object, so any
+SecurityPolicy in a granted namespace can reference the Secret, not only the
+policies this chart renders. Keep the right to create SecurityPolicies in the
+backend namespaces as narrow as the right to read the Secret.
 */}}
 {{- if eq (include "basicauth.configured" .) "true" -}}
 {{- $namespaces := list }}
