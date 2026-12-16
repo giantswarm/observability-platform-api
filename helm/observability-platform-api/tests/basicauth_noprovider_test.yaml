@@ -1,0 +1,197 @@
+suite: basic auth without JWT providers
+release:
+  name: opa
+templates:
+  - templates/check-providers.yaml
+  - templates/basicauth/routes.yaml
+  - templates/basicauth/securitypolicies.yaml
+  - templates/mimir/filters.yaml
+  - templates/mimir/route-read.yaml
+  - templates/mimir/route-write.yaml
+  - templates/mimir/securitypolicy.yaml
+  - templates/loki/route-read.yaml
+  - templates/loki/route-write.yaml
+  - templates/loki/securitypolicy.yaml
+  - templates/tempo/route-read.yaml
+  - templates/tempo/route-write.yaml
+  - templates/tempo/route-grpc.yaml
+  - templates/tempo/securitypolicy.yaml
+values:
+  - ../ci/agentcredential-values.yaml
+set:
+  auth.jwt.providers: []
+tests:
+  - it: renders the write routes, each the target of its backend's SecurityPolicy
+    set:
+      basicAuth.usersSecret.name: ""
+    asserts:
+      - hasDocuments:
+          count: 4
+        template: templates/basicauth/routes.yaml
+      - hasDocuments:
+          count: 3
+        template: templates/basicauth/securitypolicies.yaml
+      - equal:
+          path: spec.targetRefs
+          value:
+            - group: gateway.networking.k8s.io
+              kind: HTTPRoute
+              name: opa-mimir-write-api-basicauth
+        template: templates/basicauth/securitypolicies.yaml
+        documentSelector:
+          path: metadata.name
+          value: opa-mimir-basicauth-write
+      - equal:
+          path: spec.targetRefs
+          value:
+            - group: gateway.networking.k8s.io
+              kind: HTTPRoute
+              name: opa-loki-write-api-basicauth
+        template: templates/basicauth/securitypolicies.yaml
+        documentSelector:
+          path: metadata.name
+          value: opa-loki-basicauth-write
+      - equal:
+          path: spec.targetRefs
+          value:
+            - group: gateway.networking.k8s.io
+              kind: HTTPRoute
+              name: opa-tempo-otlp-write-api-basicauth
+            - group: gateway.networking.k8s.io
+              kind: GRPCRoute
+              name: opa-tempo-write-api-grpc-basicauth
+        template: templates/basicauth/securitypolicies.yaml
+        documentSelector:
+          path: metadata.name
+          value: opa-tempo-basicauth-write
+
+  - it: renders the Mimir rewrite filter the write route uses, and no headers check
+    set:
+      basicAuth.usersSecret.name: ""
+    template: templates/mimir/filters.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: opa-mimir-rewrite
+
+  - it: renders no JWT route and no JWT SecurityPolicy
+    set:
+      basicAuth.usersSecret.name: ""
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: templates/mimir/route-read.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/mimir/route-write.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/mimir/securitypolicy.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/loki/route-read.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/loki/route-write.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/loki/securitypolicy.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/tempo/route-read.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/tempo/route-write.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/tempo/route-grpc.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/tempo/securitypolicy.yaml
+
+  - it: with the default read Secret, also renders the read routes, each the target of a SecurityPolicy
+    asserts:
+      - hasDocuments:
+          count: 6
+        template: templates/basicauth/routes.yaml
+      - hasDocuments:
+          count: 5
+        template: templates/basicauth/securitypolicies.yaml
+      - equal:
+          path: spec.targetRefs
+          value:
+            - group: gateway.networking.k8s.io
+              kind: HTTPRoute
+              name: opa-mimir-read-api-basicauth
+        template: templates/basicauth/securitypolicies.yaml
+        documentSelector:
+          path: metadata.name
+          value: opa-mimir-basicauth
+      - equal:
+          path: spec.targetRefs
+          value:
+            - group: gateway.networking.k8s.io
+              kind: HTTPRoute
+              name: opa-loki-read-api-basicauth
+        template: templates/basicauth/securitypolicies.yaml
+        documentSelector:
+          path: metadata.name
+          value: opa-loki-basicauth
+
+  - it: fails when no Basic Auth route renders either
+    set:
+      basicAuth.enabled: false
+    template: templates/check-providers.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "auth.jwt.providers is empty and loki, mimir, tempo has no Basic Auth route"
+
+  - it: fails when only Tempo has Basic Auth configured, for reads, which Tempo has none of
+    set:
+      basicAuth.agentCredential.enabled: false
+      loki.enabled: false
+      mimir.enabled: false
+    template: templates/check-providers.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "auth.jwt.providers is empty and tempo has no Basic Auth route"
+
+  - it: fails for the backend left without routes when another has Basic Auth reads
+    set:
+      basicAuth.agentCredential.enabled: false
+    template: templates/check-providers.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "auth.jwt.providers is empty and tempo has no Basic Auth route"
+
+  - it: fails for the backend whose write Secret is unset, when no read route covers it
+    set:
+      basicAuth.usersSecret.name: ""
+      basicAuth.agentCredential.usersSecrets.logs.name: ""
+    template: templates/check-providers.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "auth.jwt.providers is empty and loki has no Basic Auth route"
+
+  - it: renders the reads without the Mimir rewrite filter when Mimir has no write route
+    set:
+      basicAuth.agentCredential.enabled: false
+      tempo.enabled: false
+    template: templates/mimir/filters.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders with a provider and no Basic Auth, as before
+    set:
+      basicAuth.enabled: false
+      auth.jwt.providers:
+        - name: dex
+          issuer: https://dex.example.com
+          remoteJWKS:
+            uri: https://dex.example.com/keys
+    template: templates/check-providers.yaml
+    asserts:
+      - notFailedTemplate: {}

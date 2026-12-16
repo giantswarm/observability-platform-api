@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Add the `make test-tempo` end-to-end test for Tempo, with the `make dex-token` and `make update-tempo-protoset` helpers.
+- Add optional AgentCredential Basic Auth for the Mimir, Loki and Tempo write paths (`basicAuth.agentCredential`), off by default.
+- Render the Basic Auth routes without `auth.jwt.providers`, so an install that only serves agents needs no OIDC issuer. The render still fails for each enabled backend that would have neither JWT nor Basic Auth routes.
 
 ## [0.6.0] - 2026-10-15
 
