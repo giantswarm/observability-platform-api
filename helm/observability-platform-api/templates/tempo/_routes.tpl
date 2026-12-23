@@ -22,6 +22,7 @@ Tempo OTLP/HTTP write HTTPRoute (tempo-distributor:4318).
     Rule (no header):   matches path only → returns 401 via HTTPRouteFilter.
 */}}
 {{- define "tempo.route.write" -}}
+{{- $stripAuthorization := .stripAuthorization -}}
 {{- $root := .root -}}
 {{- $tempo := $root.Values.tempo -}}
 {{- $headersCheck := .headersCheck -}}
@@ -56,6 +57,12 @@ spec:
         value: "^.+$"
         type: RegularExpression
     filters:
+    {{- if $stripAuthorization }}
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        remove:
+        - Authorization
+    {{- end }}
     - type: ResponseHeaderModifier
       responseHeaderModifier:
         set:
@@ -84,6 +91,7 @@ Tempo OTLP/gRPC write GRPCRoute (tempo.write.grpc backend, tempo-distributor:431
   header → forwards to backend. Bypasses the nginx gateway, which does not handle gRPC.
 */}}
 {{- define "tempo.route.grpc.write" -}}
+{{- $stripAuthorization := .stripAuthorization -}}
 {{- $root := .root -}}
 {{- $tempo := $root.Values.tempo -}}
 apiVersion: gateway.networking.k8s.io/v1
@@ -116,6 +124,12 @@ spec:
         value: "^.+$"
         type: RegularExpression
     filters:
+    {{- if $stripAuthorization }}
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        remove:
+        - Authorization
+    {{- end }}
     - type: ResponseHeaderModifier
       responseHeaderModifier:
         set:

@@ -44,8 +44,8 @@ Each JWT route template renders only when the service is enabled **and** `auth.j
 | Services enabled | `auth.jwt.providers` | Basic Auth routes | Result |
 |-----------------|---------------------|-------------------|--------|
 | All false (default) | `[]` | none | Chart renders fine (no routes created) |
-| Any true | `[]` | none for an enabled backend | Render fails, naming that backend |
-| Any true | `[]` | at least one for every enabled backend | Basic Auth routes only, no JWT route |
+| Any true | `[]` | no AgentCredential write route, or none for an enabled backend | Render fails, naming the backends |
+| Any true | `[]` | AgentCredential write routes, and a route for every enabled backend | Basic Auth routes only, no JWT route |
 | Any true | populated | any | JWT routes, plus any Basic Auth routes |
 
 ## 2. Get a test token

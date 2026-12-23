@@ -11,6 +11,8 @@ Each template takes a dict:
   hostname:     the hostname (Helm template string); no hostnames when empty
   parentRefs:   the route's parentRefs
   headersCheck: the name of the HTTPRouteFilter returning 401 when X-Scope-OrgID is missing
+  stripAuthorization: when true, removes the Authorization header before forwarding
+                (the Basic Auth routes; the JWT filter already drops the token)
 */}}
 
 {{/*
@@ -19,6 +21,7 @@ Loki read HTTPRoute.
   Rule 2: matches path only (no header) → returns 401 via HTTPRouteFilter.
 */}}
 {{- define "loki.route.read" -}}
+{{- $stripAuthorization := .stripAuthorization -}}
 {{- $root := .root -}}
 {{- $loki := $root.Values.loki -}}
 apiVersion: gateway.networking.k8s.io/v1
@@ -53,6 +56,12 @@ spec:
         type: RegularExpression
     {{- end }}
     filters:
+    {{- if $stripAuthorization }}
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        remove:
+        - Authorization
+    {{- end }}
     - type: ResponseHeaderModifier
       responseHeaderModifier:
         set:
@@ -84,6 +93,7 @@ Loki write HTTPRoute.
     Rule (no header):   matches path only → returns 401 via HTTPRouteFilter.
 */}}
 {{- define "loki.route.write" -}}
+{{- $stripAuthorization := .stripAuthorization -}}
 {{- $root := .root -}}
 {{- $loki := $root.Values.loki -}}
 {{- $headersCheck := .headersCheck -}}
@@ -118,6 +128,12 @@ spec:
         value: "^.+$"
         type: RegularExpression
     filters:
+    {{- if $stripAuthorization }}
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        remove:
+        - Authorization
+    {{- end }}
     - type: ResponseHeaderModifier
       responseHeaderModifier:
         set:

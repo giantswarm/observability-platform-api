@@ -1,18 +1,21 @@
 {{/*
 Guard for the JWT providers. No resource is created from this template.
 
-The JWT routes need `auth.jwt.providers`; without it they render nothing. The Basic
-Auth routes don't need it. Each enabled backend must render some route: with
-`auth.jwt.providers` empty, the render fails for every enabled backend that has no
-Basic Auth route of its own (a read route for Mimir and Loki, a write route for any
-backend), so no backend is left without routes in silence.
+The JWT routes need `auth.jwt.providers`; without it they render nothing. Only an
+install that serves agents may run without an OIDC issuer: with `auth.jwt.providers`
+empty, `basicAuth.agentCredential` must render write routes, and every enabled
+backend needs a Basic Auth route of its own (its write route, or for Mimir and Loki
+a read route). Otherwise the render fails and names each backend left without
+routes, so a values mistake that drops the providers can't remove the JWT routes
+in silence.
 */}}
 {{- if not .Values.auth.jwt.providers }}
-{{- $read := eq (include "basicauth.configured" .) "true" }}
 {{- $write := list }}
 {{- range include "basicauth.write.backends" . | fromJsonArray }}
 {{- $write = append $write .name }}
 {{- end }}
+{{- /* Basic Auth reads alone never stand in for the JWT routes: only an install that serves agents runs without an OIDC issuer. */}}
+{{- $read := and (gt (len $write) 0) (eq (include "basicauth.configured" .) "true") }}
 {{- $missing := list }}
 {{- range $name := list "loki" "mimir" "tempo" }}
 {{- if (index $.Values $name).enabled }}
@@ -22,6 +25,6 @@ backend), so no backend is left without routes in silence.
 {{- end }}
 {{- end }}
 {{- if $missing }}
-{{- fail (printf "auth.jwt.providers is empty and %s has no Basic Auth route, so it would render no route. Add at least one OIDC issuer, turn on its Basic Auth routes (basicAuth), or disable it - see docs/basic-auth.md." (join ", " $missing)) }}
+{{- fail (printf "auth.jwt.providers is empty and %s has no Basic Auth route, so it would render no route. Without an OIDC issuer, basicAuth.agentCredential.enabled must be on and every enabled backend needs a Basic Auth route. Add at least one OIDC issuer, turn on basicAuth.agentCredential, or disable it - see docs/basic-auth.md." (join ", " $missing)) }}
 {{- end }}
 {{- end }}

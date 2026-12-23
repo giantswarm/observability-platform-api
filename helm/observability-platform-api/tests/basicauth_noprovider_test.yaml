@@ -158,13 +158,22 @@ tests:
       - failedTemplate:
           errorPattern: "auth.jwt.providers is empty and tempo has no Basic Auth route"
 
-  - it: fails for the backend left without routes when another has Basic Auth reads
+  - it: fails when only Basic Auth reads would render, without agent write routes
     set:
       basicAuth.agentCredential.enabled: false
     template: templates/check-providers.yaml
     asserts:
       - failedTemplate:
-          errorPattern: "auth.jwt.providers is empty and tempo has no Basic Auth route"
+          errorPattern: "auth.jwt.providers is empty and loki, mimir, tempo has no Basic Auth route"
+
+  - it: fails for a reads-only setup that lost its providers, without Tempo
+    set:
+      basicAuth.agentCredential.enabled: false
+      tempo.enabled: false
+    template: templates/check-providers.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "auth.jwt.providers is empty and loki, mimir has no Basic Auth route"
 
   - it: fails for the backend whose write Secret is unset, when no read route covers it
     set:
@@ -175,14 +184,15 @@ tests:
       - failedTemplate:
           errorPattern: "auth.jwt.providers is empty and loki has no Basic Auth route"
 
-  - it: renders the reads without the Mimir rewrite filter when Mimir has no write route
+  - it: renders Mimir's read route without the rewrite filter when Mimir has no write route
     set:
-      basicAuth.agentCredential.enabled: false
-      tempo.enabled: false
-    template: templates/mimir/filters.yaml
+      basicAuth.agentCredential.usersSecrets.metrics.name: ""
     asserts:
       - hasDocuments:
           count: 0
+        template: templates/mimir/filters.yaml
+      - notFailedTemplate: {}
+        template: templates/check-providers.yaml
 
   - it: renders with a provider and no Basic Auth, as before
     set:

@@ -27,6 +27,7 @@ JWT hostname.
   "name" (printf "%s-%s-read-api-basicauth" (include "resource.default.name" $) $name)
   "hostname" $.Values.basicAuth.hostname
   "parentRefs" $.Values.basicAuth.parentRefs
+  "stripAuthorization" true
   "headersCheck" (printf "%s-%s-basicauth-headers-check" (include "resource.default.name" $) $name)
 ) }}
 {{- end }}
@@ -40,6 +41,7 @@ JWT hostname.
   "name" $route.name
   "hostname" $.Values.basicAuth.hostname
   "parentRefs" $.Values.basicAuth.parentRefs
+  "stripAuthorization" true
   "headersCheck" (printf "%s-%s-basicauth-headers-check" (include "resource.default.name" $) $backend.name)
 ) }}
 {{- end }}

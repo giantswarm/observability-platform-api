@@ -44,11 +44,12 @@ whose Secret name is set are listed.
 {{- define "basicauth.write.backends" -}}
 {{- $ba := .Values.basicAuth -}}
 {{- $backends := list -}}
-{{- if and $ba.enabled $ba.hostname $ba.agentCredential.enabled -}}
+{{- $ac := $ba.agentCredential | default dict -}}
+{{- if and $ba.enabled $ba.hostname $ac.enabled -}}
 {{- $kinds := dict "mimir" "metrics" "loki" "logs" "tempo" "traces" -}}
 {{- range $name := list "mimir" "loki" "tempo" -}}
 {{- $service := index $.Values $name -}}
-{{- $secret := index $ba.agentCredential.usersSecrets (index $kinds $name) | default dict -}}
+{{- $secret := index ($ac.usersSecrets | default dict) (index $kinds $name) | default dict -}}
 {{- if and $service.enabled $secret.name -}}
 {{- $backends = append $backends (dict "name" $name "namespace" $service.namespace "secretName" $secret.name "secretNamespace" ($secret.namespace | default $service.namespace)) -}}
 {{- end -}}

@@ -116,6 +116,11 @@ it does not scope them to a tenant. The same is true of the JWT routes today.
 > `observability.basicauth.<codename>.<base-domain>` would need an explicit SAN
 > on the certificate.
 
+Every Basic Auth route removes the `Authorization` header once the credential
+is checked, so the password never reaches Mimir, Loki, Tempo or a request
+mirror target. Envoy Gateway's Basic Auth forwards the header otherwise; the
+JWT routes don't need this, because the JWT filter already drops the token.
+
 ## Why a separate hostname
 
 Envoy Gateway runs the `jwt` and `basicAuth` filters of a `SecurityPolicy`
@@ -126,6 +131,10 @@ authentication scheme`, Basic credentials get `Jwt is missing`. See
 
 Separate routes on a separate hostname is the workaround: each route carries
 exactly one auth method, so the two never meet in one filter chain.
+
+The render fails when `basicAuth.hostname` equals an enabled backend's
+`hostname`: on a shared hostname both routes match the same paths, Gateway API
+keeps only one, and the other credential stops working there without an error.
 
 ## Basic Auth credential format
 
@@ -228,9 +237,11 @@ non-existent Secret still renders the routes, and produces the `500` above.
 
 ## Without JWT providers
 
-An install that only serves agents can leave `auth.jwt.providers` empty. The
-chart then renders no JWT route and no JWT `SecurityPolicy`, and renders the
-Basic Auth routes as usual, each with its own `SecurityPolicy`. For agent
+An install that serves agents can leave `auth.jwt.providers` empty. The chart
+then renders no JWT route and no JWT `SecurityPolicy`, and renders the Basic
+Auth routes as usual, each with its own `SecurityPolicy`. Hand-managed reads
+alone never replace the JWT routes: without `basicAuth.agentCredential`, an
+empty `auth.jwt.providers` still fails the render. For agent
 writes only, also empty `usersSecret.name`, so that no read route waits for a
 Secret nobody created:
 
@@ -262,9 +273,11 @@ is already merged ([envoyproxy/envoy#43911](https://github.com/envoyproxy/envoy/
 adding `allow_missing` to the basic_auth filter); what remains is the Envoy
 Gateway API for it.
 
-The feature is deliberately self-contained — no existing template references it.
-Its routes render from the JWT routes' named templates in
-`templates/<service>/_routes.tpl`, which stay. To remove it: delete
+The feature is almost self-contained. Its routes render from the JWT routes'
+named templates in `templates/<service>/_routes.tpl`, which stay. Two other
+templates include its helpers: `templates/mimir/filters.yaml` (the rewrite
+filter's gate) and `templates/check-providers.yaml` (the provider guard). To
+remove it: drop those references, then delete
 `templates/basicauth/`, `tests/basicauth_*_test.yaml`,
 `ci/agentcredential-values.yaml`, delete the `basicAuth` block from
 `values.yaml` and `values.schema.json`, and drop the hostname from the parent
