@@ -10,10 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Update architect to v10.18.0 (giantswarm/observability-platform-api#155)
+- Allow an empty `auth.jwt.providers` when `basicAuth.agentCredential` gives every enabled backend a Basic Auth route, so an install that only serves agents needs no OIDC issuer. Otherwise the render still fails, now naming each backend left without routes.
+- Fail the render when `basicAuth.hostname` equals an enabled backend's `hostname`.
 
 ### Added
 
 - Add the `make test-tempo` end-to-end test for Tempo, with the `make dex-token` and `make update-tempo-protoset` helpers.
+- Add optional AgentCredential Basic Auth for the Mimir, Loki and Tempo write paths (`basicAuth.agentCredential`), off by default.
+
+### Fixed
+
+- Stop forwarding Basic Auth passwords to Mimir and Loki: the Basic Auth read routes now remove the `Authorization` header after checking it, as the new write routes do.
 
 ## [0.6.0] - 2026-10-15
 

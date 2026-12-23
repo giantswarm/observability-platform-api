@@ -1,0 +1,18 @@
+{{/*
+Guard for the Basic Auth hostname. No resource is created from this template.
+
+The Basic Auth routes match the same paths as the JWT routes, so they need a
+hostname of their own: on a shared hostname both routes match, the Gateway API
+conflict rules keep only one, and the other authentication method stops working
+there without an error. The render fails when `basicAuth.hostname` equals an
+enabled backend's `hostname`, both rendered as templates.
+*/}}
+{{- if and .Values.basicAuth.enabled .Values.basicAuth.hostname }}
+{{- $basicAuthHost := tpl .Values.basicAuth.hostname . }}
+{{- range $name := list "loki" "mimir" "tempo" }}
+{{- $service := index $.Values $name }}
+{{- if and $service.enabled $service.hostname (eq (tpl $service.hostname $) $basicAuthHost) }}
+{{- fail (printf "basicAuth.hostname and %s.hostname are both %q. The Basic Auth routes need a hostname of their own - see docs/basic-auth.md." $name $basicAuthHost) }}
+{{- end }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,134 @@
+suite: basic auth hostname and null values
+release:
+  name: opa
+templates:
+  - templates/basicauth/check-hostname.yaml
+  - templates/basicauth/routes.yaml
+  - templates/mimir/filters.yaml
+values:
+  - ../ci/agentcredential-values.yaml
+tests:
+  - it: fails when the Basic Auth hostname equals a backend's hostname
+    set:
+      mimir.hostname: observability-basicauth.test.example.com
+    template: templates/basicauth/check-hostname.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: 'basicAuth.hostname and mimir.hostname are both "observability-basicauth.test.example.com"'
+
+  - it: compares the hostnames after rendering them as templates
+    set:
+      global.domain: test.example.com
+      basicAuth.hostname: "observability-basicauth.{{ .Values.global.domain }}"
+      loki.hostname: observability-basicauth.test.example.com
+    template: templates/basicauth/check-hostname.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "basicAuth.hostname and loki.hostname are both"
+
+  - it: ignores a disabled backend with the same hostname
+    set:
+      tempo.enabled: false
+      tempo.hostname: observability-basicauth.test.example.com
+    template: templates/basicauth/check-hostname.yaml
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: renders with basicAuth.agentCredential set to null
+    set:
+      basicAuth.agentCredential: null
+    template: templates/basicauth/routes.yaml
+    asserts:
+      - hasDocuments:
+          count: 2
+
+  - it: renders with basicAuth.agentCredential.usersSecrets set to null
+    set:
+      basicAuth.agentCredential.usersSecrets: null
+    template: templates/mimir/filters.yaml
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: removes the Authorization header on every Basic Auth rule that forwards
+    template: templates/basicauth/routes.yaml
+    asserts:
+      - contains:
+          path: spec.rules[0].filters
+          content:
+            type: RequestHeaderModifier
+            requestHeaderModifier:
+              remove:
+                - Authorization
+        documentSelector:
+          path: metadata.name
+          value: opa-mimir-read-api-basicauth
+      - contains:
+          path: spec.rules[0].filters
+          content:
+            type: RequestHeaderModifier
+            requestHeaderModifier:
+              remove:
+                - Authorization
+        documentSelector:
+          path: metadata.name
+          value: opa-loki-read-api-basicauth
+      - contains:
+          path: spec.rules[0].filters
+          content:
+            type: RequestHeaderModifier
+            requestHeaderModifier:
+              remove:
+                - Authorization
+        documentSelector:
+          path: metadata.name
+          value: opa-mimir-write-api-basicauth
+      - contains:
+          path: spec.rules[2].filters
+          content:
+            type: RequestHeaderModifier
+            requestHeaderModifier:
+              remove:
+                - Authorization
+        documentSelector:
+          path: metadata.name
+          value: opa-mimir-write-api-basicauth
+      - contains:
+          path: spec.rules[0].filters
+          content:
+            type: RequestHeaderModifier
+            requestHeaderModifier:
+              remove:
+                - Authorization
+        documentSelector:
+          path: metadata.name
+          value: opa-loki-write-api-basicauth
+      - contains:
+          path: spec.rules[2].filters
+          content:
+            type: RequestHeaderModifier
+            requestHeaderModifier:
+              remove:
+                - Authorization
+        documentSelector:
+          path: metadata.name
+          value: opa-loki-write-api-basicauth
+      - contains:
+          path: spec.rules[0].filters
+          content:
+            type: RequestHeaderModifier
+            requestHeaderModifier:
+              remove:
+                - Authorization
+        documentSelector:
+          path: metadata.name
+          value: opa-tempo-otlp-write-api-basicauth
+      - contains:
+          path: spec.rules[0].filters
+          content:
+            type: RequestHeaderModifier
+            requestHeaderModifier:
+              remove:
+                - Authorization
+        documentSelector:
+          path: metadata.name
+          value: opa-tempo-write-api-grpc-basicauth

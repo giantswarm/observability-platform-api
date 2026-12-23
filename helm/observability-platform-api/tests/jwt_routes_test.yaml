@@ -1,0 +1,20 @@
+suite: JWT routes keep the Authorization handling of the JWT filter
+release:
+  name: opa
+templates:
+  - templates/mimir/route-write.yaml
+  - templates/loki/route-write.yaml
+  - templates/tempo/route-grpc.yaml
+values:
+  - ../ci/agentcredential-values.yaml
+tests:
+  - it: adds no RequestHeaderModifier to the JWT routes
+    asserts:
+      - notContains:
+          path: spec.rules[0].filters
+          content:
+            type: RequestHeaderModifier
+            requestHeaderModifier:
+              remove:
+                - Authorization
+          any: true
