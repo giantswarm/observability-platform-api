@@ -34,6 +34,42 @@ tests:
     asserts:
       - notFailedTemplate: {}
 
+  - it: fails when Tempo shares the hostname and has a Basic Auth write route
+    set:
+      tempo.hostname: observability-basicauth.test.example.com
+    template: templates/basicauth/check-hostname.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "basicAuth.hostname and tempo.hostname are both"
+
+  - it: ignores Tempo with the same hostname when it has no Basic Auth route
+    set:
+      basicAuth.agentCredential.enabled: false
+      tempo.hostname: observability-basicauth.test.example.com
+    template: templates/basicauth/check-hostname.yaml
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: ignores Mimir with the same hostname when it has no Basic Auth route
+    set:
+      basicAuth.agentCredential.enabled: false
+      basicAuth.usersSecret.name: ""
+      mimir.hostname: observability-basicauth.test.example.com
+    template: templates/basicauth/check-hostname.yaml
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: fails when Mimir shares the hostname and only has the read route
+    set:
+      basicAuth.agentCredential.enabled: false
+      basicAuth.usersSecret.name: read-users
+      basicAuth.usersSecret.namespace: monitoring
+      mimir.hostname: observability-basicauth.test.example.com
+    template: templates/basicauth/check-hostname.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "basicAuth.hostname and mimir.hostname are both"
+
   - it: renders with basicAuth.agentCredential set to null
     set:
       basicAuth.agentCredential: null

@@ -25,6 +25,6 @@ in silence.
 {{- end }}
 {{- end }}
 {{- if $missing }}
-{{- fail (printf "auth.jwt.providers is empty and %s has no Basic Auth route, so it would render no route. Without an OIDC issuer, basicAuth.agentCredential.enabled must be on and every enabled backend needs a Basic Auth route. Add at least one OIDC issuer, turn on basicAuth.agentCredential, or disable it - see docs/basic-auth.md." (join ", " $missing)) }}
+{{- fail (printf "auth.jwt.providers is empty, so the JWT routes do not render, and these enabled backends would render no route: %s. Without an OIDC issuer, basicAuth.agentCredential.enabled must be on and every enabled backend needs a Basic Auth route. Add at least one OIDC issuer, turn on basicAuth.agentCredential, or disable these backends - see docs/basic-auth.md." (join ", " $missing)) }}
 {{- end }}
 {{- end }}

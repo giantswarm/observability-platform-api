@@ -132,8 +132,9 @@ authentication scheme`, Basic credentials get `Jwt is missing`. See
 Separate routes on a separate hostname is the workaround: each route carries
 exactly one auth method, so the two never meet in one filter chain.
 
-The render fails when `basicAuth.hostname` equals an enabled backend's
-`hostname`: on a shared hostname both routes match the same paths, Gateway API
+The render fails when `basicAuth.hostname` equals the `hostname` of a backend
+with a Basic Auth route (the Mimir and Loki read routes, or an AgentCredential
+write route): on a shared hostname both routes match the same paths, Gateway API
 keeps only one, and the other credential stops working there without an error.
 
 ## Basic Auth credential format
@@ -276,8 +277,10 @@ Gateway API for it.
 The feature is almost self-contained. Its routes render from the JWT routes'
 named templates in `templates/<service>/_routes.tpl`, which stay. Two other
 templates include its helpers: `templates/mimir/filters.yaml` (the rewrite
-filter's gate) and `templates/check-providers.yaml` (the provider guard). To
-remove it: drop those references, then delete
+filter's gate) and `templates/check-providers.yaml` (the provider guard), and
+the route templates in `templates/{mimir,loki,tempo}/_routes.tpl` take a
+`stripAuthorization` parameter that only the Basic Auth routes set. To remove
+it: drop those references and the parameter, then delete
 `templates/basicauth/`, `tests/basicauth_*_test.yaml`,
 `ci/agentcredential-values.yaml`, delete the `basicAuth` block from
 `values.yaml` and `values.schema.json`, and drop the hostname from the parent

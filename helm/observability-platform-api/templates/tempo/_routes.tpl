@@ -13,6 +13,8 @@ Each template takes a dict:
   parentRefs:   the route's parentRefs
   headersCheck: the name of the HTTPRouteFilter returning 401 when X-Scope-OrgID is
                 missing (HTTPRoutes only: a GRPCRoute cannot reference an HTTPRouteFilter)
+  stripAuthorization: when true, removes the Authorization header before forwarding
+                (the Basic Auth routes; the JWT filter already drops the token)
 */}}
 
 {{/*

@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Update architect to v10.18.0 (giantswarm/observability-platform-api#155)
 - Allow an empty `auth.jwt.providers` when `basicAuth.agentCredential` gives every enabled backend a Basic Auth route, so an install that only serves agents needs no OIDC issuer. Otherwise the render still fails, now naming each backend left without routes.
-- Fail the render when `basicAuth.hostname` equals an enabled backend's `hostname`.
+- Fail the render when `basicAuth.hostname` equals the `hostname` of a backend with a Basic Auth route.
 
 ### Added
 
